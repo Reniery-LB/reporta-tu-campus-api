@@ -59,26 +59,3 @@ Verifica que responde entrando a `http://localhost:3000/health`.
 | `POST` | `/reports` | JWT | Crea reporte (`multipart/form-data` con campo `photo`), sube foto a Cloudinary y guarda la URL en Prisma |
 | `PATCH` | `/reports/:id` | JWT + Autor | Actualiza `status` (`PENDING`, `IN_PROGRESS`, `RESOLVED`) |
 | `DELETE` | `/reports/:id` | JWT + Autor | Elimina el reporte y limpia la imagen en Cloudinary |
-
-## Despliegue gratuito en Render
-
-1. Sube este proyecto a un repositorio propio en GitHub (por ejemplo `reporta-tu-campus-api`).
-2. Entra a [render.com](https://render.com/) → **New → Web Service** y conecta el repositorio.
-3. Configura (o usa [render.yaml](render.yaml)):
-   - **Runtime:** Node
-   - **Build Command:**
-     ```bash
-     npm install && npx prisma generate && npx prisma db push && npm run build
-     ```
-   - **Start Command:**
-     ```bash
-     npm start
-     ```
-   - **Health Check Path:** `/health`
-4. Agrega en **Environment Variables**:
-   - `DATABASE_URL`
-   - `JWT_SECRET`
-   - `CLOUDINARY_CLOUD_NAME`
-   - `CLOUDINARY_API_KEY`
-   - `CLOUDINARY_API_SECRET`
-5. Despliega y copia la URL pública (ej. `https://reporta-tu-campus-api.onrender.com`) para configurarla en `EXPO_PUBLIC_API_BASE_URL` en la app móvil y en EAS Build.
