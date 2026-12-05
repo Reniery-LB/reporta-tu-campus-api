@@ -29,11 +29,11 @@ Copy-Item .env.example .env
    - `JWT_SECRET` (secreto largo y aleatorio)
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 
-4. Genera el cliente de Prisma y crea las tablas en PostgreSQL:
+4. Aplica migraciones y genera el cliente de Prisma 7 (`generated/prisma`):
 
 ```bash
+npx prisma migrate deploy
 npx prisma generate
-npx prisma db push
 ```
 
 5. Inicia el servidor en modo desarrollo:
@@ -58,4 +58,5 @@ Verifica que responde entrando a `http://localhost:3000/health`.
 | `GET` | `/reports/:id` | JWT | Consulta detalle de un reporte de la institución |
 | `POST` | `/reports` | JWT | Crea reporte (`multipart/form-data` con campo `photo`), sube foto a Cloudinary y guarda la URL en Prisma |
 | `PATCH` | `/reports/:id` | JWT + Autor | Actualiza `status` (`PENDING`, `IN_PROGRESS`, `RESOLVED`) |
-| `DELETE` | `/reports/:id` | JWT + Autor | Elimina el reporte y limpia la imagen en Cloudinary |
+| `DELETE` | `/reports/:id` | JWT + Autor | Elimina el reporte |
+

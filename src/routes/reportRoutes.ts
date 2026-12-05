@@ -1,17 +1,26 @@
-import { ReportCategory, ReportStatus } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
-import { deleteReportPhoto, uploadReportPhoto } from '../config/cloudinary';
+import { ReportStatus } from '../../generated/prisma/client';
+import { uploadReportPhoto } from '../config/cloudinary';
 import { prisma } from '../config/prisma';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
 import { AppHttpError } from '../middleware/errorHandler';
 import { uploadPhotoMiddleware } from '../middleware/upload';
 import { serializeReport } from '../utils/serializers';
 
+const ALLOWED_CATEGORIES = [
+  'LIGHTING',
+  'WATER_LEAK',
+  'FURNITURE',
+  'CLASSROOM',
+  'CLEANING',
+  'OTHER',
+] as const;
+
 const createReportSchema = z.object({
   title: z.string().trim().min(4, 'El título debe tener al menos 4 caracteres.'),
   description: z.string().trim().min(10, 'La descripción debe tener al menos 10 caracteres.'),
-  category: z.nativeEnum(ReportCategory, {
+  category: z.enum(ALLOWED_CATEGORIES, {
     errorMap: () => ({ message: 'La categoría seleccionada no es válida.' }),
   }),
   location: z.string().trim().min(3, 'Indica la ubicación dentro del campus.'),
@@ -24,9 +33,18 @@ const updateStatusSchema = z.object({
 });
 
 const filterQuerySchema = z.object({
-  category: z.nativeEnum(ReportCategory).optional(),
+  category: z.enum(ALLOWED_CATEGORIES).optional(),
   status: z.nativeEnum(ReportStatus).optional(),
 });
+
+const REPORT_INCLUDE = {
+  user: {
+    select: { id: true, name: true },
+  },
+  institution: {
+    select: { id: true, name: true },
+  },
+} as const;
 
 export const reportRouter = Router();
 
@@ -47,11 +65,7 @@ reportRouter.get('/', async (req: AuthenticatedRequest, res, next) => {
         ...(filters.category ? { category: filters.category } : {}),
         ...(filters.status ? { status: filters.status } : {}),
       },
-      include: {
-        user: {
-          select: { id: true, name: true },
-        },
-      },
+      include: REPORT_INCLUDE,
       orderBy: {
         createdAt: 'desc',
       },
@@ -74,11 +88,7 @@ reportRouter.get('/mine', async (req: AuthenticatedRequest, res, next) => {
         userId: user.id,
         institutionId: user.institutionId,
       },
-      include: {
-        user: {
-          select: { id: true, name: true },
-        },
-      },
+      include: REPORT_INCLUDE,
       orderBy: {
         createdAt: 'desc',
       },
@@ -102,11 +112,7 @@ reportRouter.get('/:id', async (req: AuthenticatedRequest, res, next) => {
         id: reportId,
         institutionId: user.institutionId,
       },
-      include: {
-        user: {
-          select: { id: true, name: true },
-        },
-      },
+      include: REPORT_INCLUDE,
     });
 
     if (!report) {
@@ -139,17 +145,11 @@ reportRouter.post('/', uploadPhotoMiddleware, async (req: AuthenticatedRequest, 
         category: parsed.category,
         location: parsed.location,
         photoUrl: uploaded.secureUrl,
-        photoPublicId: uploaded.publicId,
         status: ReportStatus.PENDING,
         institutionId: user.institutionId,
-        institutionName: user.institutionName,
         userId: user.id,
       },
-      include: {
-        user: {
-          select: { id: true, name: true },
-        },
-      },
+      include: REPORT_INCLUDE,
     });
 
     res.status(201).json({
@@ -184,11 +184,7 @@ reportRouter.patch('/:id', async (req: AuthenticatedRequest, res, next) => {
     const updated = await prisma.report.update({
       where: { id: existing.id },
       data: { status: parsed.status },
-      include: {
-        user: {
-          select: { id: true, name: true },
-        },
-      },
+      include: REPORT_INCLUDE,
     });
 
     res.json({
@@ -222,8 +218,6 @@ reportRouter.delete('/:id', async (req: AuthenticatedRequest, res, next) => {
     await prisma.report.delete({
       where: { id: existing.id },
     });
-
-    await deleteReportPhoto(existing.photoPublicId);
 
     res.status(204).send();
   } catch (error) {

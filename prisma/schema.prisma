@@ -1,10 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum ReportStatus {
@@ -13,44 +13,40 @@ enum ReportStatus {
   RESOLVED
 }
 
-enum ReportCategory {
-  LIGHTING
-  WATER_LEAK
-  FURNITURE
-  CLASSROOM
-  CLEANING
-  OTHER
+model Institution {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  reports   Report[]
+  createdAt DateTime @default(now())
 }
 
 model User {
-  id              String   @id @default(cuid())
-  name            String
-  email           String   @unique
-  passwordHash    String
-  institutionId   String
-  institutionName String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  reports         Report[]
-
-  @@index([institutionId])
+  id            String      @id @default(cuid())
+  name          String
+  email         String      @unique
+  passwordHash  String
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  reports       Report[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
 
 model Report {
-  id              String         @id @default(cuid())
-  title           String
-  description     String
-  category        ReportCategory
-  location        String
-  photoUrl        String
-  photoPublicId   String?
-  status          ReportStatus   @default(PENDING)
-  institutionId   String
-  institutionName String
-  userId          String
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id            String       @id @default(cuid())
+  title         String
+  description   String
+  category      String
+  location      String
+  photoUrl      String
+  status        ReportStatus @default(PENDING)
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  institutionId String
+  institution   Institution  @relation(fields: [institutionId], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   @@index([institutionId, createdAt])
   @@index([userId, createdAt])

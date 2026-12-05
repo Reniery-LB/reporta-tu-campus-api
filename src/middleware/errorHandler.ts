@@ -1,7 +1,7 @@
-import { Prisma } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import { ZodError } from 'zod';
+import { Prisma } from '../../generated/prisma/client';
 
 export class AppHttpError extends Error {
   public readonly statusCode: number;

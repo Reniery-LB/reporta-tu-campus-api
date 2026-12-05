@@ -1,8 +1,9 @@
 # Dependencies
 node_modules/
 
-# Build output
+# Build & generated Prisma client
 dist/
+generated/
 
 # Environment variables (NEVER commit real credentials)
 .env

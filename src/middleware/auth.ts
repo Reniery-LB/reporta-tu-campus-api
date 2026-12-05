@@ -1,9 +1,13 @@
-import type { User } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import type { Institution, User } from '../../generated/prisma/client';
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
 import { AppHttpError } from './errorHandler';
+
+export type AuthUser = User & {
+  institution: Institution;
+};
 
 export interface AuthTokenPayload {
   sub: string;
@@ -12,10 +16,10 @@ export interface AuthTokenPayload {
 }
 
 export type AuthenticatedRequest = Request & {
-  authUser?: User;
+  authUser?: AuthUser;
 };
 
-export function signAuthToken(user: User): string {
+export function signAuthToken(user: Pick<User, 'id' | 'email' | 'institutionId'>): string {
   const payload: AuthTokenPayload = {
     sub: user.id,
     email: user.email,
@@ -52,6 +56,7 @@ export async function requireAuth(
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.sub },
+      include: { institution: true },
     });
 
     if (!user) {

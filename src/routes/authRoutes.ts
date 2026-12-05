@@ -8,7 +8,7 @@ import {
   type AuthenticatedRequest,
 } from '../middleware/auth';
 import { AppHttpError } from '../middleware/errorHandler';
-import { normalizeInstitutionId, serializeUser } from '../utils/serializers';
+import { serializeUser } from '../utils/serializers';
 
 const registerSchema = z
   .object({
@@ -19,7 +19,7 @@ const registerSchema = z
     institutionName: z.string().trim().min(3).optional(),
     institution: z.string().trim().min(3).optional(),
   })
-  .refine((data) => Boolean(data.institutionName || data.institution), {
+  .refine((data) => Boolean(data.institutionName || data.institution || data.institutionId), {
     message: 'Selecciona o escribe tu institución educativa.',
     path: ['institutionName'],
   });
@@ -36,7 +36,6 @@ authRouter.post('/register', async (req, res, next) => {
     const parsed = registerSchema.parse(req.body);
     const normalizedEmail = parsed.email.toLowerCase();
     const institutionName = (parsed.institutionName ?? parsed.institution ?? '').trim();
-    const institutionId = normalizeInstitutionId(institutionName, parsed.institutionId);
 
     const existing = await prisma.user.findUnique({
       where: { email: normalizedEmail },
@@ -46,6 +45,24 @@ authRouter.post('/register', async (req, res, next) => {
       throw new AppHttpError(409, 'Ya existe una cuenta registrada con este correo electrónico.');
     }
 
+    let institution = parsed.institutionId
+      ? await prisma.institution.findUnique({
+          where: { id: parsed.institutionId },
+        })
+      : null;
+
+    if (!institution) {
+      if (!institutionName) {
+        throw new AppHttpError(400, 'Selecciona o escribe tu institución educativa.');
+      }
+
+      institution = await prisma.institution.upsert({
+        where: { name: institutionName },
+        update: {},
+        create: { name: institutionName },
+      });
+    }
+
     const passwordHash = await bcrypt.hash(parsed.password, 10);
 
     const user = await prisma.user.create({
@@ -53,8 +70,10 @@ authRouter.post('/register', async (req, res, next) => {
         name: parsed.name,
         email: normalizedEmail,
         passwordHash,
-        institutionId,
-        institutionName,
+        institutionId: institution.id,
+      },
+      include: {
+        institution: true,
       },
     });
 
@@ -76,6 +95,7 @@ authRouter.post('/login', async (req, res, next) => {
 
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
+      include: { institution: true },
     });
 
     if (!user) {

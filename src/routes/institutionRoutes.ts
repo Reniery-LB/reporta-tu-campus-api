@@ -51,36 +51,30 @@ export const institutionRouter = Router();
 
 institutionRouter.get('/', async (_req, res, next) => {
   try {
-    const existing = await prisma.user.findMany({
-      distinct: ['institutionId'],
-      select: {
-        institutionId: true,
-        institutionName: true,
-      },
-      orderBy: {
-        institutionName: 'asc',
-      },
+    const dbInstitutions = await prisma.institution.findMany({
+      orderBy: { name: 'asc' },
     });
 
-    const byId = new Map<string, InstitutionEntry>();
+    const byName = new Map<string, InstitutionEntry>();
 
-    for (const item of DEFAULT_INSTITUTIONS) {
-      byId.set(item.id, item);
+    for (const row of dbInstitutions) {
+      byName.set(row.name.toLowerCase(), {
+        id: row.id,
+        name: row.name,
+        shortName: row.name,
+        level: 'Institución registrada',
+      });
     }
 
-    for (const row of existing) {
-      if (!byId.has(row.institutionId)) {
-        byId.set(row.institutionId, {
-          id: row.institutionId,
-          name: row.institutionName,
-          shortName: row.institutionName,
-          level: 'Institución registrada',
-        });
+    for (const item of DEFAULT_INSTITUTIONS) {
+      const key = item.name.toLowerCase();
+      if (!byName.has(key)) {
+        byName.set(key, item);
       }
     }
 
     res.json({
-      data: Array.from(byId.values()),
+      data: Array.from(byName.values()),
     });
   } catch (error) {
     next(error);
