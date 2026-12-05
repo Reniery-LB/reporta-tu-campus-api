@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Logs & OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db

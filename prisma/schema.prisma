@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReportStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum ReportCategory {
+  LIGHTING
+  WATER_LEAK
+  FURNITURE
+  CLASSROOM
+  CLEANING
+  OTHER
+}
+
+model User {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  institutionId   String
+  institutionName String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  reports         Report[]
+
+  @@index([institutionId])
+}
+
+model Report {
+  id              String         @id @default(cuid())
+  title           String
+  description     String
+  category        ReportCategory
+  location        String
+  photoUrl        String
+  photoPublicId   String?
+  status          ReportStatus   @default(PENDING)
+  institutionId   String
+  institutionName String
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([institutionId, createdAt])
+  @@index([userId, createdAt])
+}
